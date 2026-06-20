@@ -1,0 +1,91 @@
+async function search() {
+
+currentCode = document.getElementById("code").value.trim();
+if (!currentCode) return;
+
+const loading = document.getElementById("loading");
+const btn = document.getElementById("searchBtn");
+const results = document.getElementById("results");
+
+loading.style.display = "block";
+btn.disabled = true;
+
+const api = "https://script.google.com/macros/s/AKfycbxVkiVd-dFit9BjdI9h54D8x-8rZRCph8jEFR9Rf2GT8RSr8hIqK4Sl24m33r938S2qzg/exec";
+
+try {
+
+const res = await fetch(api + "?code=" + encodeURIComponent(currentCode));
+
+// ⚠️ SAFE MODE (prevents crash)
+const text = await res.text();
+
+let data;
+try {
+data = JSON.parse(text);
+} catch (e) {
+console.log("Invalid server response:", text);
+
+results.innerHTML = "<div class='empty'>⚠️ Server returned invalid data</div>";
+loading.style.display = "none";
+btn.disabled = false;
+return;
+}
+
+loading.style.display = "none";
+btn.disabled = false;
+
+if (!data.success) {
+results.innerHTML = "<div class='empty'>❌ Invalid code</div>";
+return;
+}
+
+let html = `
+<h2>${data.to}</h2>
+<div class="counter">
+${data.count} message(s) found
+</div>
+`;
+
+if (data.count === 0) {
+html += `
+<div class="empty">
+hehe no messages yet 🥹
+</div>
+`;
+results.innerHTML = html;
+return;
+}
+
+data.messages.forEach(msg => {
+
+let cls = "";
+if (msg.type === "MANIFS") cls = "manifs";
+if (msg.type === "RANTS") cls = "rants";
+if (msg.type === "SAFE") cls = "safe";
+
+html += `
+<div class="card ${cls}">
+<div class="type">${msg.type}</div>
+<div class="meta">
+${msg.timestamp}<br>
+From: ${msg.from}
+</div>
+<div>${msg.message}</div>
+</div>
+`;
+
+});
+
+results.innerHTML = html;
+
+} catch (err) {
+
+console.log(err);
+
+loading.style.display = "none";
+btn.disabled = false;
+
+results.innerHTML = "<div class='empty'>⚠️ Error loading messages</div>";
+
+}
+}
